@@ -1,0 +1,1773 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty RFID Attendance System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @keyframes slide-in {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .animate-slide-in {
+            animation: slide-in 0.3s ease-out;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .scanner-active {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+        .sidebar {
+            transition: all 0.3s ease;
+        }
+        .sidebar.collapsed {
+            width: 70px;
+        }
+        .sidebar.collapsed .sidebar-text {
+            display: none;
+        }
+        .main-content {
+            transition: all 0.3s ease;
+        }
+        .status-present {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .status-absent {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        .status-late {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        .status-on-time {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+        .status-total {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .present-badge {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .absent-badge {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-md w-full mx-4">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-user-shield text-white text-2xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">Admin Panel</h1>
+                <p class="text-gray-600">Enter credentials to access</p>
+            </div>
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="username">
+                        Username
+                    </label>
+                    <div class="relative">
+                        <input id="username" type="text" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 transition" placeholder="Enter your username" required>
+                        <i class="fas fa-user absolute right-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="password">
+                        Password
+                    </label>
+                    <div class="relative">
+                        <input id="password" type="password" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 transition" placeholder="Enter your password" required>
+                        <i class="fas fa-lock absolute right-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <input id="rememberMe" type="checkbox" class="h-4 w-4 text-blue-500 focus:ring-blue-400 border-gray-300 rounded">
+                        <label for="rememberMe" class="ml-2 block text-sm text-gray-700">
+                            Remember me
+                        </label>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition flex items-center justify-center gap-2">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Sign In
+                    </button>
+                    <button type="button" onclick="closeAdminLogin()" class="px-6 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 font-semibold transition">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="hidden fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg text-white"></div>
+
+    <!-- Scanning Interface (Public) -->
+    <div id="scanningInterface">
+        <!-- Header -->
+        <div class="gradient-bg text-white p-4 shadow-lg">
+            <div class="container mx-auto flex items-center justify-between">
+                <div class="flex items-center">
+                    <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-id-card text-white"></i>
+                    </div>
+                    <h1 class="text-xl font-bold">Faculty RFID Attendance System</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="hidden md:flex items-center gap-4 text-white/90">
+                        <div class="flex items-center gap-2 glass-effect px-3 py-1 rounded-full">
+                            <i class="far fa-clock"></i>
+                            <span id="currentTime"></span>
+                        </div>
+                        <div class="flex items-center gap-2 glass-effect px-3 py-1 rounded-full">
+                            <i class="fas fa-bell"></i>
+                            <span>Scanner Active</span>
+                        </div>
+                    </div>
+                    <button onclick="openAdminLogin()" class="flex items-center gap-2 glass-effect text-white p-2 rounded-lg hover:bg-white/20 transition">
+                        <i class="fas fa-user-shield"></i>
+                        <span class="hidden md:inline">Admin Panel</span>
+                    </button>
+                    <button onclick="window.location.href='application-for-leave.html'" class="flex items-center gap-2 glass-effect text-white p-2 rounded-lg hover:bg-white/20 transition">
+                        <i class="fas fa-file-alt"></i>
+                        <span class="hidden md:inline">Application for Leave</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="container mx-auto p-4 md:p-6">
+            <div class="space-y-6">
+                <!-- Statistics Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="card status-present rounded-xl p-5 text-white shadow-lg">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-white/90 text-sm font-medium">Present Today</p>
+                                <p class="text-3xl font-bold mt-2" id="statPresent">0</p>
+                            </div>
+                            <i class="fas fa-user-check text-white/70 text-xl"></i>
+                        </div>
+                        <div class="mt-4 flex items-center text-white/90 text-sm">
+                            <i class="fas fa-arrow-up mr-1"></i>
+                            <span id="presentTrend">0% from yesterday</span>
+                        </div>
+                    </div>
+                    <div class="card status-absent rounded-xl p-5 text-white shadow-lg">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-white/90 text-sm font-medium">Absent Today</p>
+                                <p class="text-3xl font-bold mt-2" id="statAbsent">0</p>
+                            </div>
+                            <i class="fas fa-user-times text-white/70 text-xl"></i>
+                        </div>
+                        <div class="mt-4 flex items-center text-white/90 text-sm">
+                            <i class="fas fa-arrow-down mr-1"></i>
+                            <span id="absentTrend">0% from yesterday</span>
+                        </div>
+                    </div>
+                    <div class="card status-total rounded-xl p-5 text-white shadow-lg">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-white/90 text-sm font-medium">Total Faculty</p>
+                                <p class="text-3xl font-bold mt-2" id="statTotal">0</p>
+                            </div>
+                            <i class="fas fa-users text-white/70 text-xl"></i>
+                        </div>
+                        <div class="mt-4 flex items-center text-white/90 text-sm">
+                            <i class="fas fa-plus mr-1"></i>
+                            <span id="newFaculty">0 new this month</span>
+                        </div>
+                    </div>
+                    <div class="card status-on-time rounded-xl p-5 text-white shadow-lg">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-white/90 text-sm font-medium">On Time</p>
+                                <p class="text-3xl font-bold mt-2" id="statOnTime">0</p>
+                            </div>
+                            <i class="fas fa-clock text-white/70 text-xl"></i>
+                        </div>
+                        <div class="mt-4 flex items-center text-white/90 text-sm">
+                            <i class="fas fa-arrow-up mr-1"></i>
+                            <span id="onTimeTrend">0% from yesterday</span>
+                        </div>
+                    </div>
+                    <div class="card status-late rounded-xl p-5 text-white shadow-lg">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-white/90 text-sm font-medium">Late Today</p>
+                                <p class="text-3xl font-bold mt-2" id="statLate">0</p>
+                            </div>
+                            <i class="fas fa-running text-white/70 text-xl"></i>
+                        </div>
+                        <div class="mt-4 flex items-center text-white/90 text-sm">
+                            <i class="fas fa-arrow-down mr-1"></i>
+                            <span id="lateTrend">0% from yesterday</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RFID Scanner and Department Overview -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="card bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-id-card text-blue-500"></i>
+                            RFID Scanner
+                        </h3>
+                        <div class="flex gap-2">
+                            <input type="text" id="rfidInput" placeholder="Scan RFID card or enter manually..." class="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none text-lg scanner-active" autofocus>
+                            <button onclick="scanRFID()" class="px-6 py-3 gradient-bg text-white rounded-lg hover:opacity-90 font-semibold transition flex items-center gap-2">
+                                <i class="fas fa-qrcode"></i> Scan
+                            </button>
+                        </div>
+                        <div class="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-100">
+                            <p class="text-sm text-blue-700 font-medium flex items-center gap-2">
+                                <i class="fas fa-info-circle"></i>
+                                Scanner Instructions:
+                            </p>
+                            <p class="text-xs text-blue-600 mt-1">Tap your RFID card or enter the code manually</p>
+                        </div>
+                    </div>
+                    <div class="card bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-building text-blue-500"></i>
+                            Department Overview
+                        </h3>
+                        <div id="departmentOverview" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <!-- Current Status and Recent Activity -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Current Status -->
+                    <div class="card bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-list-alt text-blue-500"></i>
+                            Current Status
+                        </h3>
+                        <div id="currentStatus" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="card bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center justify-between">
+                            <span class="flex items-center gap-2">
+                                <i class="fas fa-history text-blue-500"></i>
+                                Recent Activity
+                            </span>
+                            <span class="text-sm text-gray-500" id="totalRecords">0 total records</span>
+                        </h3>
+                        <div id="recentActivity" class="space-y-3 max-h-80 overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Attendance Chart -->
+                <div class="card bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fas fa-chart-bar text-blue-500"></i>
+                        Weekly Attendance Overview
+                    </h3>
+                    <div class="h-64">
+                        <canvas id="attendanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel (Hidden by default) -->
+    <div id="adminPanel" class="hidden">-
+        <!-- Header -->
+        <div class="gradient-bg text-white p-4 shadow-lg">
+            <div class="container mx-auto flex items-center justify-between">
+                <div class="flex items-center">
+                    <button id="sidebarToggle" class="text-white p-2 rounded-lg hover:bg-white/10 transition mr-2">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-user-shield text-white"></i>
+                    </div>
+                    <h1 class="text-xl font-bold">Admin Panel - Faculty RFID System</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="hidden md:flex items-center gap-4 text-white/90">
+                        <div class="flex items-center gap-2 glass-effect px-3 py-1 rounded-full">
+                            <i class="far fa-clock"></i>
+                            <span id="adminCurrentTime"></span>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <button class="flex items-center gap-2 text-white p-2 rounded-lg hover:bg-white/10 transition">
+                            <i class="fas fa-user-circle text-xl"></i>
+                            <span class="hidden md:inline">Administrator</span>
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </button>
+                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 hidden group-hover:block z-10">
+                            <a href="#" class="block px-4 py-2 text-gray-800 hover:bg-gray-100"><i class="fas fa-user mr-2"></i>Profile</a>
+                            <a href="#" class="block px-4 py-2 text-gray-800 hover:bg-gray-100"><i class="fas fa-cog mr-2"></i>Settings</a>
+                            <hr class="my-1">
+                            <a href="#" onclick="logoutAdmin()" class="block px-4 py-2 text-red-600 hover:bg-gray-100"><i class="fas fa-sign-out-alt mr-2"></i>Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex">
+            <!-- Sidebar -->
+            <div id="sidebar" class="sidebar bg-white shadow-lg h-[calc(100vh-73px)] overflow-y-auto">
+                <div class="p-4">
+                    <div class="space-y-2">
+                        <button onclick="switchAdminView('dashboard')" class="nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-lg font-medium transition bg-blue-50 text-blue-600 border border-blue-100">
+                            <i class="fas fa-tachometer-alt w-5 text-center"></i>
+                            <span class="sidebar-text">Dashboard</span>
+                        </button>
+                        <button onclick="switchAdminView('reports')" class="nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-lg font-medium transition text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-chart-bar w-5 text-center"></i>
+                            <span class="sidebar-text">Reports</span>
+                        </button>
+                        <button onclick="switchAdminView('analytics')" class="nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-lg font-medium transition text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-chart-pie w-5 text-center"></i>
+                            <span class="sidebar-text">Analytics</span>
+                        </button>
+                        <button onclick="switchAdminView('management')" class="nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-lg font-medium transition text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-users w-5 text-center"></i>
+                            <span class="sidebar-text">Management</span>
+                        </button>
+                        <button onclick="switchAdminView('settings')" class="nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-lg font-medium transition text-gray-700 hover:bg-gray-50">
+                            <i class="fas fa-cog w-5 text-center"></i>
+                            <span class="sidebar-text">Settings</span>
+                        </button>
+                    </div>
+                    
+                    <div class="mt-8 pt-6 border-t border-gray-200">
+                        <p class="text-xs text-gray-500 uppercase font-semibold mb-2 sidebar-text">Quick Actions</p>
+                        <div class="space-y-2">
+                            <button onclick="switchToScanner()" class="flex items-center gap-3 w-full px-4 py-2 rounded-lg text-sm transition text-gray-700 hover:bg-gray-50">
+                                <i class="fas fa-qrcode w-5 text-center"></i>
+                                <span class="sidebar-text">Go to Scanner</span>
+                            </button>
+                            <button onclick="exportCSV()" class="flex items-center gap-3 w-full px-4 py-2 rounded-lg text-sm transition text-gray-700 hover:bg-gray-50">
+                                <i class="fas fa-file-export w-5 text-center"></i>
+                                <span class="sidebar-text">Export Report</span>
+                            </button>
+                            <!-- <button onclick="switchAdminView('management')" class="flex items-center gap-3 w-full px-4 py-2 rounded-lg text-sm transition text-gray-700 hover:bg-gray-50">
+                                <i class="fas fa-user-plus w-5 text-center"></i>
+                                <span class="sidebar-text">Add Faculty</span>
+                            </button> -->
+                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div id="adminMainContent" class="main-content flex-1 p-4 md:p-6 overflow-auto">
+                <!-- Dashboard View -->
+                <div id="adminDashboardView" class="view-content">
+                    <div class="space-y-6">
+                        <!-- Statistics Cards -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                            <div class="card status-present rounded-xl p-5 text-white shadow-lg">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-white/90 text-sm font-medium">Present Today</p>
+                                        <p class="text-3xl font-bold mt-2" id="adminStatPresent">0</p>
+                                    </div>
+                                    <i class="fas fa-user-check text-white/70 text-xl"></i>
+                                </div>
+                                <div class="mt-4 flex items-ce  nter text-white/90 text-sm">
+                                    <i class="fas fa-arrow-up mr-1"></i>
+                                    <span id="adminPresentTrend">0% from yesterday</span>
+                                </div>
+                            </div>
+                            <div class="card status-absent rounded-xl p-5 text-white shadow-lg">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-white/90 text-sm font-medium">Absent Today</p>
+                                        <p class="text-3xl font-bold mt-2" id="adminStatAbsent">0</p>
+                                    </div>
+                                    <i class="fas fa-user-times text-white/70 text-xl"></i>
+                                </div>
+                                <div class="mt-4 flex items-center text-white/90 text-sm">
+                                    <i class="fas fa-arrow-down mr-1"></i>
+                                    <span id="adminAbsentTrend">0% from yesterday</span>
+                                </div>
+                            </div>
+                            <div class="card status-total rounded-xl p-5 text-white shadow-lg">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-white/90 text-sm font-medium">Total Faculty</p>
+                                        <p class="text-3xl font-bold mt-2" id="adminStatTotal">0</p>
+                                    </div>
+                                    <i class="fas fa-users text-white/70 text-xl"></i>
+                                </div>
+                                <div class="mt-4 flex items-center text-white/90 text-sm">
+                                    <i class="fas fa-plus mr-1"></i>
+                                    <span id="adminNewFaculty">0 new this month</span>
+                                </div>
+                            </div>
+                            <div class="card status-on-time rounded-xl p-5 text-white shadow-lg">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-white/90 text-sm font-medium">On Time</p>
+                                        <p class="text-3xl font-bold mt-2" id="adminStatOnTime">0</p>
+                                    </div>
+                                    <i class="fas fa-clock text-white/70 text-xl"></i>
+                                </div>
+                                <div class="mt-4 flex items-center text-white/90 text-sm">
+                                    <i class="fas fa-arrow-up mr-1"></i>
+                                    <span id="adminOnTimeTrend">0% from yesterday</span>
+                                </div>
+                            </div>
+                            <div class="card status-late rounded-xl p-5 text-white shadow-lg">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <p class="text-white/90 text-sm font-medium">Late Today</p>
+                                        <p class="text-3xl font-bold mt-2" id="adminStatLate">0</p>
+                                    </div>
+                                    <i class="fas fa-running text-white/70 text-xl"></i>
+                                </div>
+                                <div class="mt-4 flex items-center text-white/90 text-sm">
+                                    <i class="fas fa-arrow-down mr-1"></i>
+                                    <span id="adminLateTrend">0% from yesterday</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Charts Row -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Department Overview -->
+                            <div class="card bg-white rounded-xl shadow-md p-6">
+                                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                                    <i class="fas fa-building text-blue-500"></i>
+                                    Department Overview
+                                </h3>
+                                <div id="adminDepartmentOverview" class="space-y-4"></div>
+                            </div>
+
+                            <!-- Weekly Attendance Chart -->
+                            <div class="card bg-white rounded-xl shadow-md p-6">
+                                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                                    <i class="fas fa-chart-line text-blue-500"></i>
+                                    Weekly Attendance Trend
+                                </h3>
+                                <div class="h-64">
+                                    <canvas id="adminAttendanceChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Activity and Faculty Status -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Recent Activity -->
+                            <div class="card bg-white rounded-xl shadow-md p-6">
+                                <h3 class="text-lg font-semibold mb-4 flex items-center justify-between">
+                                    <span class="flex items-center gap-2">
+                                        <i class="fas fa-history text-blue-500"></i>
+                                        Recent Activity
+                                    </span>
+                                    <span class="text-sm text-gray-500" id="adminTotalRecords">0 total records</span>
+                                </h3>
+                                <div id="adminRecentActivity" class="space-y-3 max-h-80 overflow-y-auto"></div>
+                            </div>
+
+                            <!-- Faculty Status -->
+                            <div class="card bg-white rounded-xl shadow-md p-6">
+                                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                                    <i class="fas fa-users text-blue-500"></i>
+                                    Faculty Status
+                                </h3>
+                                <div id="adminCurrentStatus" class="grid grid-cols-1 gap-4"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reports View -->
+                <div id="adminReportsView" class="view-content hidden">
+                    <div class="space-y-6">
+                        <div class="card bg-white rounded-xl shadow-md p-6">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                                <i class="fas fa-filter text-blue-500"></i>
+                                Filters & Search
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Search Faculty</label>
+                                    <div class="relative">
+                                        <input type="text" id="searchQuery" oninput="renderReports()" placeholder="Search by name..." class="w-full px-4 py-2 pl-10 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                        <i class="fas fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Department</label>
+                                    <select id="departmentFilter" onchange="renderReports()" class="w-full px-4 py-2 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                        <option>All</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Date Range</label>
+                                    <div class="flex gap-2">
+                                        <input type="date" id="startDate" class="w-full px-4 py-2 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                        <input type="date" id="endDate" class="w-full px-4 py-2 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Actions</label>
+                                    <div class="flex gap-2">
+                                        <button onclick="exportCSV()" class="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition">
+                                            <i class="fas fa-file-csv"></i> CSV
+                                        </button>
+                                        <button onclick="window.print()" class="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+                                            <i class="fas fa-print"></i> Print
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card bg-white rounded-xl shadow-md p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold flex items-center gap-2">
+                                    <i class="fas fa-table text-blue-500"></i>
+                                    Attendance Records
+                                </h3>
+                                <span class="text-sm text-gray-500" id="filteredCount">0 records found</span>
+                            </div>
+                            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Faculty Name</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="reportsTable" class="bg-white divide-y divide-gray-200"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics View -->
+                <div id="adminAnalyticsView" class="view-content hidden">
+                    <div class="space-y-6">
+                        <div class="card bg-white rounded-xl shadow-md p-6">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                                <i class="fas fa-chart-line text-blue-500"></i>
+                                Monthly Attendance Performance
+                            </h3>
+                            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Faculty Name</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Days Present</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendance Rate</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="analyticsTable" class="bg-white divide-y divide-gray-200"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div class="card bg-white rounded-xl shadow-md p-6">
+                                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                                    <i class="fas fa-chart-bar text-blue-500"></i>
+                                    Department Comparison
+                                </h3>
+                                <div id="deptComparison" class="space-y-4"></div>
+                            </div>
+                            <div class="card bg-white rounded-xl shadow-md p-6">
+                                <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                                    <i class="fas fa-tachometer-alt text-blue-500"></i>
+                                    Quick Stats
+                                </h3>
+                                <div id="quickStats" class="space-y-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Management View -->
+                <div id="adminManagementView" class="view-content hidden">
+                    <div class="space-y-6">
+                        <div class="card bg-white rounded-xl shadow-md p-6">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2" id="managementTitle">
+                                <i class="fas fa-user-plus text-blue-500"></i>
+                                Add New Faculty
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Full Name *</label>
+                                    <input type="text" id="facultyName" placeholder="Full Name" class="w-full px-4 py-2 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">RFID Code *</label>
+                                    <input type="text" id="facultyRFID" placeholder="RFID Code" class="w-full px-4 py-2 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Department *</label>
+                                    <select id="facultyDept" class="w-full px-4 py-2 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                        <option value="">Select Department</option>
+                                        <option value="College Of Education">College Of Education</option>
+                                        <option value="College Of Engineering">College Of Engineering</option>
+                                        <option value="College Of Computer Studies">College Of Computer Studies</option>
+                                        <option value="College Of Arts and Sciences">College Of Arts and Sciences</option>
+                                        <option value="College Of Nursing">College Of Nursing</option>
+                                        <option value="College Of Criminal Justice Education">College Of Criminal Justice Education</option>
+                                         <option value="College Of Technology">College Of Technology</option>
+                                        <option value="College Of Business Management">College Of Business Management</option>
+                                        <option value="College Of Hospitality Management">College Of Hospitality Management</option>
+                                       
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Email Address *</label>
+                                    <input type="email" id="facultyEmail" placeholder="Email Address" class="w-full px-4 py-2 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Phone Number</label>
+                                    <input type="tel" id="facultyPhone" placeholder="Phone Number" class="w-full px-4 py-2 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Position</label>
+                                    <select id="facultyPosition" class="w-full px-4 py-2 border rounded-lg focus:border-blue-500 focus:outline-none">
+                                        <option value="">Select Position</option>
+                                        <option value="Instructor">Instructor</option>
+                                        <option value="Part-Time Lecturer">Part-Time Lecturer</option>
+                                        <option value="Full-Time Lecturer">Full-Time Lecturer</option>
+                                        <option value="Assistant Professor">Assistant Professor</option>
+                                       st.II I/MA in Educ. major in kindergarten Educ">Instructor II/MA in Educ. major in kindergarten Educ</option>
+                                        <option value="A <option value="Asso.Prof.III/Dean,COED/Head,Research & Development services Asso.Prof.I/Head,MAEM">Asso.Prof.III/Dean,COED/Head,Research & Development services Asso.Prof.I/Head,MAEM</option>
+                                        <option value="Instructor ll/Head,Student Org.& Activities Office">Instructor ll/Head,Student Org.& Activities Office</option>
+                                        <option value="Insso. Prof II / Coor. GS QAAC">Full-Time Lecturer</option>
+                                        <option value="Head, Admission & Register Services">Head, Admission & Register Services</option>
+                                        <option value="Asst. Prof. III/DEAN, Computer Studies">Asst. Prof. III/DEAN, Computer Studies</option>
+                                        <option value="Ins.III/ Head, BS Info Tech.">Ins.III/ Head, BS Info Tech.</option>
+                                        <option value="Asso.Prof II// in-Charge, Innovation, Technology & support Services">Asso.Prof II// in-Charge, Innovation, Technology & support Services</option>
+                                        <option value="Ins. III/ Ext. Coor, Collage of Computer Studies ">Ins. III/ Ext. Coor, Collage of Computer Studies</option>
+                                        
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex gap-2" id="managementButtons">
+                                <button onclick="addFaculty()" class="w-full px-4 py-3 gradient-bg text-white rounded-lg hover:opacity-90 font-semibold transition flex items-center justify-center gap-2">
+                                    <i class="fas fa-plus-circle"></i> Add Faculty Member
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="card bg-white rounded-xl shadow-md p-6">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                                <i class="fas fa-users text-blue-500"></i>
+                                Faculty List (<span id="facultyCount">0</span>)
+                            </h3>
+                            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">RFID</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Phone</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="facultyTable" class="bg-white divide-y divide-gray-200"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                
+
+    <script>
+
+        
+        // Data Storage
+        let faculty = [];
+        
+        // Remove status field from faculty - we'll calculate it dynamically
+        let attendanceRecords = [
+            // Sample data for testing - remove in production
+            {
+                id: 1,
+                facultyId: 1,
+                facultyName: '',
+                department: '',
+                action: '',
+                time: '',
+                date: new Date().toISOString().split('T')[0],
+                autoLogout: false
+            },
+          
+        ];
+        
+        let attendanceThreshold = 75;
+        let autoLogoutEnabled = false;
+        let editingFacultyId = null;
+        let isSidebarCollapsed = false;
+        let attendanceChart = null;
+        let adminAttendanceChart = null;
+        
+      
+
+        // Admin credentials
+        const adminCredentials = {
+            username: 'admin',
+            password: 'admin123'
+        };
+
+        // Update Time
+        function updateTime() {
+            document.getElementById('currentTime').textContent = new Date().toLocaleString();
+            document.getElementById('adminCurrentTime').textContent = new Date().toLocaleString();
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // Calculate real-time faculty status based on today's records
+        function calculateFacultyStatus(facultyId) {
+            const today = new Date().toISOString().split('T')[0];
+            const todayRecords = attendanceRecords.filter(record => 
+                record.facultyId === facultyId && record.date === today
+            );
+            
+            if (todayRecords.length === 0) {
+                return 'absent'; // No records for today
+            }
+            
+            // Get the latest record for today
+            const latestRecord = todayRecords.reduce((latest, record) => {
+                if (!latest) return record;
+                return new Date(`${record.date} ${record.time}`) > new Date(`${latest.date} ${latest.time}`) ? record : latest;
+            }, null);
+            
+            return latestRecord.action === 'in' ? 'present' : 'absent';
+        }
+
+        // Calculate real-time statistics
+        function calculateStats() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayRecords = attendanceRecords.filter(r => r.date === today);
+            
+            // Calculate present faculty (those with latest action as 'in')
+            const presentFaculty = faculty.filter(f => {
+                return calculateFacultyStatus(f.id) === 'present';
+            });
+            
+            const present = presentFaculty.length;
+            const total = faculty.length;
+            const absent = total - present;
+            
+            // Calculate on-time (checked in before 9 AM)
+            const onTime = todayRecords.filter(r => {
+                if (r.action !== 'in') return false;
+                const hours = parseInt(r.time.split(':')[0]);
+                return hours < 9;
+            }).length;
+            
+            const late = present - onTime;
+            
+            return {
+                present: present,
+                total: total,
+                absent: absent,
+                onTime: onTime,
+                late: late
+            };
+        }
+
+        // Get Department Stats
+        function getDepartmentStats() {
+            const departments = {};
+            faculty.forEach(f => {
+                if (!departments[f.department]) {
+                    departments[f.department] = { total: 0, present: 0 };
+                }
+                departments[f.department].total++;
+                if (calculateFacultyStatus(f.id) === 'present') {
+                    departments[f.department].present++;
+                }
+            });
+            return departments;
+        }
+
+        // Get Weekly Attendance Data
+        function getWeeklyAttendanceData() {
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const today = new Date();
+            const result = { labels: [], present: [], absent: [] };
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(today.getDate() - i);
+                const dateString = date.toISOString().split('T')[0];
+                const dayName = days[date.getDay()];
+                
+                result.labels.push(dayName);
+                
+                const dayRecords = attendanceRecords.filter(r => r.date === dateString);
+                const presentCount = new Set(dayRecords.filter(r => r.action === 'in').map(r => r.facultyId)).size;
+                const absentCount = faculty.length - presentCount;
+                
+                result.present.push(presentCount);
+                result.absent.push(absentCount);
+            }
+            
+            return result;
+        }
+
+        // Create Attendance Chart
+        function createAttendanceChart() {
+            const ctx = document.getElementById('attendanceChart').getContext('2d');
+            const data = getWeeklyAttendanceData();
+            
+            if (attendanceChart) {
+                attendanceChart.destroy();
+            }
+            
+            attendanceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Present',
+                            data: data.present,
+                            backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Absent',
+                            data: data.absent,
+                            backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: faculty.length,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Create Admin Attendance Chart
+        function createAdminAttendanceChart() {
+            const ctx = document.getElementById('adminAttendanceChart').getContext('2d');
+            const data = getWeeklyAttendanceData();
+            
+            if (adminAttendanceChart) {
+                adminAttendanceChart.destroy();
+            }
+            
+            adminAttendanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Present',
+                            data: data.present,
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: faculty.length,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render Dashboard (Scanner Interface)
+        function renderDashboard() {
+            const stats = calculateStats();
+            document.getElementById('statPresent').textContent = stats.present;
+            document.getElementById('statAbsent').textContent = stats.absent;
+            document.getElementById('statTotal').textContent = stats.total;
+            document.getElementById('statOnTime').textContent = stats.onTime;
+            document.getElementById('statLate').textContent = stats.late;
+            document.getElementById('totalRecords').textContent = `${attendanceRecords.length} total records`;
+
+            // Update trend indicators
+            document.getElementById('presentTrend').textContent = `${Math.round((stats.present / stats.total) * 100)}% attendance rate`;
+            document.getElementById('absentTrend').textContent = `${Math.round((stats.absent / stats.total) * 100)}% of faculty`;
+            document.getElementById('newFaculty').textContent = `${stats.total} total faculty`;
+            document.getElementById('onTimeTrend').textContent = `${Math.round((stats.onTime / stats.present) * 100)}% of present`;
+            document.getElementById('lateTrend').textContent = `${Math.round((stats.late / stats.present) * 100)}% of present`;
+
+            // Department Overview
+            const deptStats = getDepartmentStats();
+            const deptHTML = Object.entries(deptStats).map(([dept, data]) => `
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="font-medium">${dept}</span>
+                        <span class="text-gray-600">${data.present}/${data.total}</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="bg-blue-500 h-2 rounded-full transition-all" style="width: ${(data.present / data.total) * 100}%"></div>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('departmentOverview').innerHTML = deptHTML;
+
+            // Current Status - Real-time status based on today's records
+            const statusHTML = faculty.map(f => {
+                const status = calculateFacultyStatus(f.id);
+                return `
+                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200 hover:shadow-md transition">
+                    <div class="flex-1">
+                        <p class="font-semibold">${f.name}</p>
+                        <p class="text-sm text-gray-600">${f.department}${f.position ? ` • ${f.position}` : ''}</p>
+                        <p class="text-xs text-gray-500 mt-1">${f.email}</p>
+                    </div>
+                    <div class="flex flex-col items-end gap-2">
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold ${status === 'present' ? 'present-badge text-white' : 'absent-badge text-white'}">
+                            ${status === 'present' ? 'Present' : 'Absent'}
+                        </span>
+                        <span class="text-xs text-gray-500">${f.rfid}</span>
+                    </div>
+                </div>
+            `}).join('');
+            document.getElementById('currentStatus').innerHTML = statusHTML;
+
+            // Recent Activity
+            const activityHTML = attendanceRecords.slice(0, 15).map(record => `
+                <div class="flex items-center justify-between p-3 border-b border-gray-100 hover:bg-gray-50 transition">
+                    <div>
+                        <p class="font-semibold">${record.facultyName}</p>
+                        <p class="text-sm text-gray-600">${record.department}</p>
+                        ${record.autoLogout ? '<span class="text-xs text-orange-500 bg-orange-50 px-2 py-1 rounded">Auto Logout</span>' : ''}
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold ${record.action === 'in' ? 'text-green-600' : 'text-red-600'}">${record.action.toUpperCase()}</p>
+                        <p class="text-sm text-gray-600">${record.time}</p>
+                        <p class="text-xs text-gray-500">${record.date}</p>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('recentActivity').innerHTML = activityHTML || '<p class="text-center py-8 text-gray-500">No attendance records yet</p>';
+            
+            // Create chart
+            createAttendanceChart();
+        }
+
+        // Render Admin Dashboard
+        function renderAdminDashboard() {
+            const stats = calculateStats();
+            document.getElementById('adminStatPresent').textContent = stats.present;
+            document.getElementById('adminStatAbsent').textContent = stats.absent;
+            document.getElementById('adminStatTotal').textContent = stats.total;
+            document.getElementById('adminStatOnTime').textContent = stats.onTime;
+            document.getElementById('adminStatLate').textContent = stats.late;
+            document.getElementById('adminTotalRecords').textContent = `${attendanceRecords.length} total records`;
+
+            // Update trend indicators
+            document.getElementById('adminPresentTrend').textContent = `${Math.round((stats.present / stats.total) * 100)}% attendance rate`;
+            document.getElementById('adminAbsentTrend').textContent = `${Math.round((stats.absent / stats.total) * 100)}% of faculty`;
+            document.getElementById('adminNewFaculty').textContent = `${stats.total} total faculty`;
+            document.getElementById('adminOnTimeTrend').textContent = `${Math.round((stats.onTime / stats.present) * 100)}% of present`;
+            document.getElementById('adminLateTrend').textContent = `${Math.round((stats.late / stats.present) * 100)}% of present`;
+
+            // Department Overview
+            const deptStats = getDepartmentStats();
+            const deptHTML = Object.entries(deptStats).map(([dept, data]) => `
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="font-medium">${dept}</span>
+                        <span class="text-gray-600">${data.present}/${data.total}</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="bg-blue-500 h-2 rounded-full transition-all" style="width: ${(data.present / data.total) * 100}%"></div>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('adminDepartmentOverview').innerHTML = deptHTML;
+
+            // Recent Activity
+            const activityHTML = attendanceRecords.slice(0, 15).map(record => `
+                <div class="flex items-center justify-between p-3 border-b border-gray-100 hover:bg-gray-50 transition">
+                    <div>
+                        <p class="font-semibold">${record.facultyName}</p>
+                        <p class="text-sm text-gray-600">${record.department}</p>
+                        ${record.autoLogout ? '<span class="text-xs text-orange-500 bg-orange-50 px-2 py-1 rounded">Auto Logout</span>' : ''}
+                    </div>
+                    <div class="text-right">
+                        <p class="font-semibold ${record.action === 'in' ? 'text-green-600' : 'text-red-600'}">${record.action.toUpperCase()}</p>
+                        <p class="text-sm text-gray-600">${record.time}</p>
+                        <p class="text-xs text-gray-500">${record.date}</p>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('adminRecentActivity').innerHTML = activityHTML || '<p class="text-center py-8 text-gray-500">No attendance records yet</p>';
+            
+            // Faculty Status - Real-time status based on today's records
+            const statusHTML = faculty.map(f => {
+                const status = calculateFacultyStatus(f.id);
+                return `
+                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200 hover:shadow-md transition">
+                    <div class="flex-1">
+                        <p class="font-semibold">${f.name}</p>
+                        <p class="text-sm text-gray-600">${f.department}${f.position ? ` • ${f.position}` : ''}</p>
+                    </div>
+                    <div class="flex flex-col items-end gap-2">
+                        <span class="px-3 py-1 rounded-full text-sm font-semibold ${status === 'present' ? 'present-badge text-white' : 'absent-badge text-white'}">
+                            ${status === 'present' ? 'Present' : 'Absent'}
+                        </span>
+                        <span class="text-xs text-gray-500">${f.rfid}</span>
+                    </div>
+                </div>
+            `}).join('');
+            document.getElementById('adminCurrentStatus').innerHTML = statusHTML;
+            
+            // Create chart
+            createAdminAttendanceChart();
+        }
+
+        // RFID Scan - Real-time status update
+        function scanRFID() {
+            const rfidInput = document.getElementById('rfidInput');
+            const rfidCode = rfidInput.value.trim();
+            
+            if (!rfidCode) {
+                showNotification('Please enter RFID code', 'error');
+                return;
+            }
+
+            const facultyMember = faculty.find(f => f.rfid === rfidCode);
+            
+            if (!facultyMember) {
+                showNotification('RFID not registered!', 'error');
+                return;
+            }
+
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            const dateString = now.toISOString().split('T')[0];
+            
+            const todayRecords = attendanceRecords.filter(r => 
+                r.facultyId === facultyMember.id && r.date === dateString
+            );
+
+            let action = '';
+            // Determine if this is a check-in or check-out
+            if (todayRecords.length === 0) {
+                // No records today - this is a check-in
+                action = 'in';
+            } else {
+                // Get the latest record to determine current status
+                const latestRecord = todayRecords.reduce((latest, record) => {
+                    if (!latest) return record;
+                    return new Date(`${record.date} ${record.time}`) > new Date(`${latest.date} ${latest.time}`) ? record : latest;
+                }, null);
+                
+                // Toggle between in and out
+                action = latestRecord.action === 'in' ? 'out' : 'in';
+            }
+
+            const newRecord = {
+                id: Date.now(),
+                facultyId: facultyMember.id,
+                facultyName: facultyMember.name,
+                department: facultyMember.department,
+                action: action,
+                time: timeString,
+                date: dateString,
+                autoLogout: false
+            };
+
+            attendanceRecords.unshift(newRecord);
+            showNotification(`${facultyMember.name} checked ${action} at ${timeString}`, 'success');
+            rfidInput.value = '';
+            
+            // Update both interfaces in real-time
+            renderDashboard();
+            renderAdminDashboard();
+        }
+
+        // Admin Panel Functions
+        function openAdminLogin() {
+            document.getElementById('adminLoginModal').classList.remove('hidden');
+        }
+
+        function closeAdminLogin() {
+            document.getElementById('adminLoginModal').classList.add('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // Login Functionality
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (username === adminCredentials.username && password === adminCredentials.password) {
+                document.getElementById('scanningInterface').classList.add('hidden');
+                document.getElementById('adminPanel').classList.remove('hidden');
+                closeAdminLogin();
+                showNotification('Admin access granted!', 'success');
+                
+                // Check if remember me is checked
+                if (document.getElementById('rememberMe').checked) {
+                    localStorage.setItem('rememberedUser', username);
+                }
+                
+                // Render admin dashboard
+                renderAdminDashboard();
+            } else {
+                showNotification('Invalid username or password!', 'error');
+            }
+        });
+
+        // Logout from Admin Panel
+        function logoutAdmin() {
+            if (confirm('Are you sure you want to logout from admin panel?')) {
+                document.getElementById('scanningInterface').classList.remove('hidden');
+                document.getElementById('adminPanel').classList.add('hidden');
+                showNotification('Logged out from admin panel', 'success');
+            }
+        }
+
+        // Switch to Scanner
+        function switchToScanner() {
+            document.getElementById('scanningInterface').classList.remove('hidden');
+            document.getElementById('adminPanel').classList.add('hidden');
+            showNotification('Switched to scanner interface', 'success');
+        }
+
+        // Change Password
+        function changePassword() {
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            
+            if (!currentPassword || !newPassword) {
+                showNotification('Please fill in both password fields', 'error');
+                return;
+            }
+            
+            if (currentPassword !== adminCredentials.password) {
+                showNotification('Current password is incorrect', 'error');
+                return;
+            }
+            
+            adminCredentials.password = newPassword;
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            showNotification('Password changed successfully', 'success');
+        }
+
+        // Toggle Sidebar
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('adminMainContent');
+            
+            if (isSidebarCollapsed) {
+                sidebar.classList.remove('collapsed');
+                sidebar.classList.add('w-64');
+                mainContent.classList.remove('md:ml-0');
+                mainContent.classList.add('md:ml-64');
+            } else {
+                sidebar.classList.add('collapsed');
+                sidebar.classList.remove('w-64');
+                mainContent.classList.add('md:ml-0');
+                mainContent.classList.remove('md:ml-64');
+            }
+            
+            isSidebarCollapsed = !isSidebarCollapsed;
+        });
+
+        // Show Notification
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `animate-slide-in fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg text-white ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+            notification.classList.remove('hidden');
+            setTimeout(() => notification.classList.add('hidden'), 3000);
+        }
+
+        // Toggle Others Specify field based on leave type selection
+        function toggleOthersSpecify() {
+            const leaveType = document.getElementById('leave-type').value;
+            const othersContainer = document.getElementById('others-specify-container');
+            const othersInput = document.getElementById('others-specify');
+            
+            if (leaveType === 'others') {
+                othersContainer.style.display = 'block';
+                othersInput.focus();
+            } else {
+                othersContainer.style.display = 'none';
+                othersInput.value = '';
+            }
+        }
+
+        function loadFaculty() {
+    fetch('api/faculty.php')
+    .then(response => response.json())
+    .then(result => {
+        console.log(result);
+
+        if(result.success){
+             faculty = result.data; // store database records
+            renderManagement(); 
+        }
+    }) .catch(error => console.error('Error loading faculty:', error));
+    
+}
+
+  // Render Management
+        function renderManagement() {
+
+             const table = document.getElementById('facultyTable');
+             const count = document.getElementById('facultyCount');
+            document.getElementById('facultyCount').textContent = faculty.length;
+            
+            const tableHTML = faculty.map(f => {
+                const status = calculateFacultyStatus(f.id);
+                return `
+                <tr>
+                    <td class="px-4 py-3 text-sm font-medium">${f.name}</td>
+                    <td class="px-4 py-3 text-sm font-mono">${f.rfid}</td>
+                    <td class="px-4 py-3 text-sm">${f.department}</td>
+                    <td class="px-4 py-3 text-sm">${f.email}</td>
+                    <td class="px-4 py-3 text-sm">${f.phone || 'N/A'}</td>
+                    <td class="px-4 py-3 text-sm">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold ${status === 'present' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                            ${status === 'present' ? 'Present' : 'Absent'}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                        <button onclick="editFaculty(${f.id})" class="text-blue-600 hover:text-blue-800 mr-2">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteFaculty(${f.id})" class="text-red-600 hover:text-red-800">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `}).join('');
+            
+            document.getElementById('facultyTable').innerHTML = tableHTML || '<tr><td colspan="7" class="px-4 py-3 text-center text-gray-500">No faculty members found</td></tr>';
+        }
+
+        
+
+        // Switch Admin View
+        function switchAdminView(view) {
+         loadFaculty();
+ // Ensure faculty data is up-to-date when switching views
+            const views = ['adminDashboardView', 'adminReportsView', 'adminAnalyticsView', 'adminManagementView', 'adminSettingsView'];
+            const buttons = document.querySelectorAll('.nav-btn');
+            
+            // Hide leave view if switching to another view
+            if (view !== 'leave' && document.getElementById('adminLeaveView')) {
+                document.getElementById('adminLeaveView').classList.add('hidden');
+            }
+            
+            views.forEach((v, i) => {
+                if (v === 'admin' + view.charAt(0).toUpperCase() + view.slice(1) + 'View') {
+                    document.getElementById(v).classList.remove('hidden');
+                    buttons[i].className = 'nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-lg font-medium transition bg-blue-50 text-blue-600 border border-blue-100';
+                } else {
+                    document.getElementById(v).classList.add('hidden');
+                    buttons[i].className = 'nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-lg font-medium transition text-gray-700 hover:bg-gray-50';
+                }
+            });
+            
+            // Handle leave view
+            if (view === 'leave') {
+                if (document.getElementById('adminLeaveView')) {
+                    document.getElementById('adminLeaveView').classList.remove('hidden');
+                }
+            }
+
+            if (view === 'dashboard') renderAdminDashboard();
+            if (view === 'reports') renderReports();
+            if (view === 'analytics') renderAnalytics();
+            if (view === 'management') {
+            console.log("inside management", view);
+                     
+                }
+            if (view === 'settings') renderSettings();
+        }
+
+        // Add Enter key support
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('rfidInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') scanRFID();
+            });
+            
+            // Check for remembered user
+            const rememberedUser = localStorage.getItem('rememberedUser');
+            if (rememberedUser) {
+                document.getElementById('username').value = rememberedUser;
+                document.getElementById('rememberMe').checked = true;
+            }
+            
+            // Initialize UI
+            renderDashboard();
+            
+            // Initialize sidebar
+            document.getElementById('sidebar').classList.add('w-64');
+            document.getElementById('adminMainContent').classList.add('md:ml-64');
+        });
+
+        // Add Faculty
+        function addFaculty() {
+            const name = document.getElementById('facultyName').value.trim();
+            const rfid = document.getElementById('facultyRFID').value.trim();
+            const dept = document.getElementById('facultyDept').value;
+            const email = document.getElementById('facultyEmail').value.trim();
+            const phone = document.getElementById('facultyPhone').value.trim();
+            const position = document.getElementById('facultyPosition').value;
+
+            if (!name || !rfid || !dept || !email) {
+                showNotification('Please fill all required fields', 'error');
+                return;
+            }
+
+            if (faculty.some(f => f.rfid === rfid)) {
+                showNotification('RFID already exists', 'error');
+                return;
+            }
+
+
+            fetch('api/faculty.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name,
+                rfid,
+                department: dept,
+                email,
+                phone,
+                position
+    })
+});
+
+            faculty.push({
+                id: Date.now(),
+                name: name,
+                rfid: rfid,
+                department: dept,
+                email: email,
+                phone: phone,
+                position: position
+            });
+
+            document.getElementById('facultyName').value = '';
+            document.getElementById('facultyRFID').value = '';
+            document.getElementById('facultyDept').value = '';
+            document.getElementById('facultyEmail').value = '';
+            document.getElementById('facultyPhone').value = '';
+            document.getElementById('facultyPosition').value = '';
+
+            showNotification('Faculty added successfully', 'success');
+            renderManagement();
+            renderDashboard();
+            renderAdminDashboard();
+
+         
+        }
+
+    
+
+        // Edit Faculty
+        function editFaculty(id) {
+            editingFacultyId = id;
+            const f = faculty.find(fac => fac.id === id);
+            
+            document.getElementById('facultyName').value = f.name;
+            document.getElementById('facultyRFID').value = f.rfid;
+            document.getElementById('facultyRFID').disabled = true;
+            document.getElementById('facultyDept').value = f.department;
+            document.getElementById('facultyEmail').value = f.email;
+            document.getElementById('facultyPhone').value = f.phone;
+            document.getElementById('facultyPosition').value = f.position || '';
+            
+            document.getElementById('managementTitle').innerHTML = '<i class="fas fa-user-edit text-blue-500"></i> Edit Faculty Member';
+            document.getElementById('managementButtons').innerHTML = `
+                <button onclick="updateFaculty()" class="flex-1 px-4 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 font-semibold transition flex items-center justify-center gap-2">
+                    <i class="fas fa-save"></i> Update Faculty
+                </button>
+                <button onclick="cancelEdit()" class="px-6 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 font-semibold transition">
+                    Cancel
+                </button>
+            `;
+        }
+
+        // Update Faculty
+        function updateFaculty() {
+            const name = document.getElementById('facultyName').value.trim();
+            const dept = document.getElementById('facultyDept').value;
+            const email = document.getElementById('facultyEmail').value.trim();
+            const phone = document.getElementById('facultyPhone').value.trim();
+            const position = document.getElementById('facultyPosition').value;
+
+            if (!name || !dept || !email) {
+                showNotification('Please fill all required fields', 'error');
+                return;
+            }
+
+            const f = faculty.find(fac => fac.id === editingFacultyId);
+            f.name = name;
+            f.department = dept;
+            f.email = email;
+            f.phone = phone;
+            f.position = position;
+
+            // Update attendance records with new name and department
+            attendanceRecords.forEach(r => {
+                if (r.facultyId === editingFacultyId) {
+                    r.facultyName = name;
+                    r.department = dept;
+                }
+            });
+
+            cancelEdit();
+            showNotification('Faculty updated successfully', 'success');
+            renderManagement();
+            renderDashboard();
+            renderAdminDashboard();
+        }
+
+        // Cancel Edit
+        function cancelEdit() {
+            editingFacultyId = null;
+            document.getElementById('facultyName').value = '';
+            document.getElementById('facultyRFID').value = '';
+            document.getElementById('facultyRFID').disabled = false;
+            document.getElementById('facultyDept').value = '';
+            document.getElementById('facultyEmail').value = '';
+            document.getElementById('facultyPhone').value = '';
+            document.getElementById('facultyPosition').value = '';
+            document.getElementById('managementTitle').innerHTML = '<i class="fas fa-user-plus text-blue-500"></i> Add New Faculty';
+            document.getElementById('managementButtons').innerHTML = `
+                <button onclick="addFaculty()" class="w-full px-4 py-3 gradient-bg text-white rounded-lg hover:opacity-90 font-semibold transition flex items-center justify-center gap-2">
+                    <i class="fas fa-plus-circle"></i> Add Faculty Member
+                </button>
+            `;
+        }
+
+        // Delete Faculty
+        function deleteFaculty(id) {
+            if (confirm('Are you sure you want to delete this faculty member?')) {
+                faculty = faculty.filter(f => f.id !== id);
+                attendanceRecords = attendanceRecords.filter(r => r.facultyId !== id);
+                showNotification('Faculty deleted', 'success');
+                renderManagement();
+                renderDashboard();
+                renderAdminDashboard();
+            }
+        }
+
+        // Render Reports
+        function renderReports() {
+            const searchQuery = document.getElementById('searchQuery').value.toLowerCase();
+            const departmentFilter = document.getElementById('departmentFilter').value;
+            
+            let filteredRecords = [...attendanceRecords];
+            
+            // Apply filters
+            if (searchQuery) {
+                filteredRecords = filteredRecords.filter(r => 
+                    r.facultyName.toLowerCase().includes(searchQuery) ||
+                    r.department.toLowerCase().includes(searchQuery)
+                );
+            }
+            
+            if (departmentFilter && departmentFilter !== 'All') {
+                filteredRecords = filteredRecords.filter(r => r.department === departmentFilter);
+            }
+            
+            // Update department filter options
+            const departments = [...new Set(faculty.map(f => f.department))];
+            const deptFilter = document.getElementById('departmentFilter');
+            deptFilter.innerHTML = '<option>All</option>';
+            departments.forEach(dept => {
+                deptFilter.innerHTML += `<option>${dept}</option>`;
+            });
+            
+            // Render table
+            const tableHTML = filteredRecords.map((record, index) => `
+                <tr class="${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}">
+                    <td class="px-4 py-3 text-sm">${index + 1}</td>
+                    <td class="px-4 py-3 text-sm font-medium">${record.facultyName}</td>
+                    <td class="px-4 py-3 text-sm">${record.department}</td>
+                    <td class="px-4 py-3 text-sm">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold ${record.action === 'in' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                            ${record.action.toUpperCase()}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-sm">${record.time}</td>
+                    <td class="px-4 py-3 text-sm">${record.date}</td>
+                    <td class="px-4 py-3 text-sm">
+                        ${record.autoLogout ? 
+                            '<span class="px-2 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-800">Auto</span>' : 
+                            '<span class="px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">Manual</span>'
+                        }
+                    </td>
+                </tr>
+            `).join('');
+            
+            document.getElementById('reportsTable').innerHTML = tableHTML || '<tr><td colspan="7" class="px-4 py-3 text-center text-gray-500">No records found</td></tr>';
+            document.getElementById('filteredCount').textContent = `${filteredRecords.length} records found`;
+        }
+
+        // Render Analytics
+        function renderAnalytics() {
+            // Calculate attendance rates for each faculty
+            const today = new Date();
+            const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+            const daysPassed = Math.min(today.getDate(), daysInMonth);
+            
+            const facultyAttendance = faculty.map(f => {
+                const monthRecords = attendanceRecords.filter(r => 
+                    r.facultyId === f.id && 
+                    new Date(r.date) >= firstDayOfMonth
+                );
+                
+                // Count unique days present (in records)
+                const uniqueDays = new Set(monthRecords
+                    .filter(r => r.action === 'in')
+                    .map(r => r.date)
+                ).size;
+                
+                const attendanceRate = Math.round((uniqueDays / daysPassed) * 100);
+                
+                return {
+                    ...f,
+                    daysPresent: uniqueDays,
+                    attendanceRate: attendanceRate,
+                    status: attendanceRate >= attendanceThreshold ? 'Good' : 'Needs Attention'
+                };
+            });
+            
+            // Render analytics table
+            const tableHTML = facultyAttendance.map(f => `
+                <tr>
+                    <td class="px-4 py-3 text-sm font-medium">${f.name}</td>
+                    <td class="px-4 py-3 text-sm">${f.department}</td>
+                    <td class="px-4 py-3 text-sm">${f.daysPresent}/${daysPassed}</td>
+                    <td class="px-4 py-3 text-sm">
+                        <div class="flex items-center gap-2">
+                            <div class="w-16 bg-gray-200 rounded-full h-2">
+                                <div class="bg-blue-500 h-2 rounded-full" style="width: ${f.attendanceRate}%"></div>
+                            </div>
+                            <span>${f.attendanceRate}%</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold ${f.status === 'Good' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                            ${f.status}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+            
+            document.getElementById('analyticsTable').innerHTML = tableHTML;
+            
+            // Department comparison
+            const deptStats = getDepartmentStats();
+            const deptHTML = Object.entries(deptStats).map(([dept, data]) => {
+                const rate = Math.round((data.present / data.total) * 100);
+                return `
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="font-medium">${dept}</span>
+                        <span class="text-gray-600">${rate}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="bg-blue-500 h-2 rounded-full transition-all" style="width: ${rate}%"></div>
+                    </div>
+                </div>
+            `}).join('');
+            document.getElementById('deptComparison').innerHTML = deptHTML;
+            
+            // Quick stats
+            const stats = calculateStats();
+            const quickStatsHTML = `
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="text-gray-600">Average Attendance</span>
+                    <span class="font-bold">${Math.round((stats.present / stats.total) * 100)}%</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="text-gray-600">On-Time Rate</span>
+                    <span class="font-bold">${Math.round((stats.onTime / stats.present) * 100)}%</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="text-gray-600">Faculty Below Threshold</span>
+                    <span class="font-bold">${facultyAttendance.filter(f => f.attendanceRate < attendanceThreshold).length}</span>
+                </div>
+            `;
+            document.getElementById('quickStats').innerHTML = quickStatsHTML;
+        }
+
+      
+
+        // Render Settings
+        function renderSettings() {
+            document.getElementById('thresholdValue').textContent = `${attendanceThreshold}%`;
+            document.getElementById('thresholdSlider').value = attendanceThreshold;
+            
+            document.getElementById('autoLogout').checked = autoLogoutEnabled;
+            if (autoLogoutEnabled) {
+                document.getElementById('logoutTimeContainer').classList.remove('hidden');
+            }
+            
+            const stats = calculateStats();
+            document.getElementById('sysInfoFaculty').textContent = stats.total;
+            document.getElementById('sysInfoRecords').textContent = attendanceRecords.length;
+            
+            const lastBackup = localStorage.getItem('lastBackup');
+            document.getElementById('lastBackup').textContent = lastBackup || 'Never';
+        }
+
+        // Settings Functions
+        function updateThreshold(value) {
+            attendanceThreshold = parseInt(value);
+            document.getElementById('thresholdValue').textContent = `${value}%`;
+            showNotification(`Attendance threshold updated to ${value}%`, 'success');
+        }
+
+        function toggleAutoLogout() {
+            autoLogoutEnabled = document.getElementById('autoLogout').checked;
+            if (autoLogoutEnabled) {
+                document.getElementById('logoutTimeContainer').classList.remove('hidden');
+                showNotification('Auto logout enabled', 'success');
+            } else {
+                document.getElementById('logoutTimeContainer').classList.add('hidden');
+                showNotification('Auto logout disabled', 'success');
+            }
+        }
+
+        function exportAllCSV() {
+            // In a real implementation, this would generate and download a CSV file
+            // For now, we'll just show a notification
+            const now = new Date();
+            localStorage.setItem('lastBackup', now.toLocaleString());
+            showNotification('All records exported successfully', 'success');
+            renderSettings();
+        }
+
+        function clearAllRecords() {
+            if (confirm('Are you sure you want to clear all attendance records? This action cannot be undone.')) {
+                attendanceRecords = [];
+                showNotification('All records cleared', 'success');
+                renderDashboard();
+                renderAdminDashboard();
+                renderSettings();
+            }
+        }
+
+        function exportCSV() {
+            // In a real implementation, this would generate and download a CSV file
+            // For now, we'll just show a notification
+            showNotification('CSV report exported successfully', 'success');
+            
+
+function toggleSidebar(){
+    document.querySelector(".sidebar").classList.toggle("collapsed");
+}
+
+/* INSERT THE COMPUTATION FUNCTION HERE */
+function computeLeaveBalance() {
+    const vacationEarned = parseFloat(document.querySelector('input[name="vacation-earned"]').value) || 0;
+    const vacationLess = parseFloat(document.querySelector('input[name="vacation-less"]').value) || 0;
+
+    const sickEarned = parseFloat(document.querySelector('input[name="sick-earned"]').value) || 0;
+    const sickLess = parseFloat(document.querySelector('input[name="sick-less"]').value) || 0;
+
+    const vacationBalance = vacationEarned - vacationLess;
+    const sickBalance = sickEarned - sickLess;
+
+    document.querySelector('input[name="vacation-balance"]').value = vacationBalance >= 0 ? vacationBalance : 0;
+    document.querySelector('input[name="sick-balance"]').value = sickBalance >= 0 ? sickBalance : 0;
+}
+
+
+        }
+
+
+    </script>
+    
+</body>
+</html>

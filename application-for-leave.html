@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Faculty Leave System</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+  </head>
+
+  <body class="bg-slate-100">
+    <!-- NAVBAR -->
+    <div
+      class="bg-blue-900 text-white px-6 py-4 shadow-md flex justify-between items-center"
+    >
+      <h1 class="text-lg font-semibold">Faculty Leave Management System</h1>
+      <span class="text-sm opacity-80">School Portal</span>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex justify-center mt-10 px-4">
+      <div class="w-full max-w-3xl">
+        <!-- RFID CARD -->
+        <div
+          id="scanner-section"
+          class="bg-white rounded-xl shadow-lg p-8 text-center transition-all duration-300"
+        >
+          <h2 class="text-xl font-semibold text-blue-900 mb-4">
+            <i class="fas fa-id-card mr-2"></i> Scan RFID Card
+          </h2>
+
+          <input
+            id="rfidInput"
+            class="w-full max-w-md mx-auto border border-gray-300 p-3 rounded-md focus:ring-2 focus:ring-blue-500 outline-none"
+            placeholder="Scan RFID or enter code"
+          />
+
+          <button
+            onclick="scanRFID()"
+            class="mt-4 bg-blue-900 text-white px-6 py-2 rounded-md shadow hover:bg-blue-700 transition"
+          >
+            Proceed
+          </button>
+        </div>
+
+        <!-- SECTION 7A -->
+        <div
+          id="section7a"
+          class="hidden mt-8 bg-white rounded-2xl shadow-md p-6 transition-all duration-300 w-full max-w-3xl"
+        >
+          <!-- HEADER -->
+          <!-- STATUS BADGE -->
+          <div class="flex justify-center mb-6">
+            <span
+              id="statusBadge"
+              class="px-4 py-2 rounded-full text-sm font-semibold bg-gray-300 text-gray-700"
+            >
+              Not Applied
+            </span>
+          </div>
+
+          <!-- CURRENT APPLICATION INFO -->
+          <div
+            id="applicationInfo"
+            class="hidden mb-4 p-4 bg-blue-50 border rounded-lg text-sm text-blue-900"
+          ></div>
+
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h3 class="text-xl font-semibold text-blue-900">Leave Credits</h3>
+              <p class="text-sm text-gray-500">
+                Overview of your available leave balances
+              </p>
+            </div>
+
+            <div class="flex gap-2">
+              <button
+                onclick="openModal()"
+                class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm shadow hover:bg-green-700"
+              >
+                + Apply Leave
+              </button>
+
+              <button
+                onclick="openHRModal()"
+                class="bg-blue-900 text-white px-4 py-2 rounded-lg text-sm shadow hover:bg-blue-700"
+              >
+                HR Approval
+              </button>
+            </div>
+          </div>
+
+          <!-- DATE FILTER -->
+          <div class="mb-5">
+            <label class="text-sm text-gray-600">As of Date</label>
+            <input
+              type="date"
+              id="asOfDate"
+              class="mt-1 border p-2 rounded-md w-full max-w-xs focus:ring-2 focus:ring-blue-400"
+              readonly
+            />
+          </div>
+
+        <!-- TABLE -->
+<div class="overflow-x-auto rounded-lg border">
+  <table class="w-full text-sm text-center">
+    <thead class="bg-gray-100 text-gray-700">
+      <tr>
+        <th class="p-3 text-left">Leave Type</th>
+        <th>Total Earned</th>
+        <th>Used</th>
+        <th>Current Balance</th>
+      </tr>
+    </thead>
+
+    <tbody class="text-gray-700">
+
+      <!-- VACATION -->
+      <tr class="hover:bg-gray-50 transition">
+        <td class="p-3 text-left font-medium">Vacation Leave</td>
+
+        <td>
+          <input
+            id="vac-earned"
+            class="w-full p-2 border rounded-md bg-gray-50 text-center"
+            readonly
+          />
+        </td>
+
+        <td>
+          <input
+            id="vac-used"
+            class="w-full p-2 border rounded-md bg-gray-50 text-center"
+            readonly
+          />
+        </td>
+
+        <td>
+          <input
+            id="vac-balance"
+            class="w-full p-2 border rounded-md bg-green-50 text-center font-semibold"
+            readonly
+          />
+        </td>
+      </tr>
+
+      <!-- SICK -->
+      <tr class="hover:bg-gray-50 transition">
+        <td class="p-3 text-left font-medium">Sick Leave</td>
+
+        <td>
+          <input
+            id="sick-earned"
+            class="w-full p-2 border rounded-md bg-gray-50 text-center"
+            readonly
+          />
+        </td>
+
+        <td>
+          <input
+            id="sick-used"
+            class="w-full p-2 border rounded-md bg-gray-50 text-center"
+            readonly
+          />
+        </td>
+
+        <td>
+          <input
+            id="sick-balance"
+            class="w-full p-2 border rounded-md bg-green-50 text-center font-semibold"
+            readonly
+          />
+        </td>
+      </tr>
+
+    </tbody>
+  </table>
+</div>
+
+<p class="text-xs text-gray-400 mt-3">
+  Note: Balance = Total Earned - Used Leave Credits
+</p>
+
+    <!-- MODAL -->
+    <div
+      id="modalBackdrop"
+      class="fixed inset-0 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none flex items-center justify-center transition duration-300"
+    >
+      <div
+        id="modalContent"
+        class="bg-white w-[500px] rounded-lg shadow-xl p-6 transform scale-95 opacity-0 transition duration-300"
+      >
+        <h3 class="text-lg font-semibold text-blue-900 mb-4">
+          Leave Application
+        </h3>
+
+        <div class="space-y-4">
+          <!-- TYPE OF LEAVE -->
+          <div>
+            <label class="text-sm font-medium">Type of Leave</label>
+            <select
+              id="leave-type-modal"
+              onchange="handleLeaveType()"
+              class="w-full border p-2 rounded mt-1"
+            >
+              <option value="">Select</option>
+              <option value="vacation">Vacation</option>
+              <option value="sick">Sick</option>
+              <option value="maternity">Maternity</option>
+              <option value="paternity">Paternity</option>
+              <option value="others">Others</option>
+            </select>
+          </div>
+
+          <!-- DETAILS OF LEAVE -->
+          <div>
+            <label class="text-sm font-medium">Details of Leave</label>
+            <select
+              id="details-of-leave"
+              onchange="handleDetailsChange()"
+              class="w-full border p-2 rounded mt-1"
+            >
+              <option value="">Select</option>
+              <option value="within">Within Philippines</option>
+              <option value="abroad">Abroad</option>
+              <option value="others">Others</option>
+            </select>
+
+            <input
+              id="details-other"
+              class="hidden mt-2 w-full border p-2 rounded"
+              placeholder="Specify details"
+            />
+          </div>
+
+          <!-- SICK DETAILS (ONLY FOR SICK LEAVE) -->
+          <div id="sick-section" class="hidden space-y-2 border-t pt-3">
+            <label class="text-sm font-semibold text-red-600">
+              In Case of Sickness
+            </label>
+
+            <input
+              id="hospital-illness"
+              class="w-full border p-2 rounded"
+              placeholder="Hospital illness"
+            />
+
+            <input
+              id="outpatient-illness"
+              class="w-full border p-2 rounded"
+              placeholder="Outpatient illness"
+            />
+
+            <input
+              id="other-reason"
+              class="w-full border p-2 rounded"
+              placeholder="Other reason"
+            />
+          </div>
+
+          <!-- DAYS -->
+          <div>
+            <label class="text-sm font-medium">Number of Days</label>
+            <input
+              id="leave-days"
+              type="number"
+              min="1"
+              class="w-full border p-2 rounded mt-1"
+            />
+          </div>
+
+          <!-- DATES -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-sm font-medium">Start Date</label>
+              <input
+                id="start-date"
+                type="date"
+                class="w-full border p-2 rounded mt-1"
+              />
+            </div>
+
+            <div>
+              <label class="text-sm font-medium">End Date</label>
+              <input
+                id="end-date"
+                type="date"
+                class="w-full border p-2 rounded mt-1"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 mt-6">
+          <button
+            onclick="closeModal()"
+            class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+          >
+            Cancel
+          </button>
+
+          <button
+            onclick="submitLeave()"
+            class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
+          >
+            Submit
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HR APPROVAL MODAL -->
+    <div
+      id="hrModalBackdrop"
+      class="fixed inset-0 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none flex items-center justify-center transition duration-300"
+    >
+      <div
+        id="hrModalContent"
+        class="bg-white w-[600px] rounded-xl shadow-xl p-6 transform scale-95 opacity-0 transition duration-300"
+      >
+        <h3 class="text-lg font-semibold text-blue-900 mb-4">
+          HR Approval Panel
+        </h3>
+
+        <!-- RECOMMENDATION -->
+        <div class="mb-4">
+          <label class="font-medium text-sm">Recommendation</label>
+          <div class="flex gap-4 mt-2">
+            <label class="flex items-center gap-2">
+              <input type="radio" name="recommendation" value="approve" />
+              Approve
+            </label>
+
+            <label class="flex items-center gap-2">
+              <input type="radio" name="recommendation" value="disapprove" />
+              Disapprove
+            </label>
+          </div>
+        </div>
+
+        <!-- APPROVED DAYS -->
+        <div class="mb-4">
+          <label class="text-sm font-medium">Approved Days</label>
+          <input
+            id="approved-days"
+            type="number"
+            class="w-full border p-2 rounded mt-1"
+          />
+        </div>
+
+        <!-- WITH / WITHOUT PAY -->
+        <div class="mb-4">
+          <label class="text-sm font-medium">Approval Type</label>
+          
+          <div class="flex gap-4 mt-2">
+            <label><input type="radio" name="pay" value="1" /> With Pay</label>
+            <label
+              ><input type="radio" name="pay" value="0" /> Without Pay</label
+            >
+          </div>
+          <p id="pay-note" class="text-xs text-red-500 mt-2 hidden"></p>
+        </div>
+
+        <!-- REASON -->
+        <div class="mb-4">
+          <label class="text-sm font-medium">Reason / Remarks</label>
+          <textarea
+            id="hr-remarks"
+            class="w-full border p-2 rounded mt-1"
+            placeholder="Enter remarks"
+          ></textarea>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="flex justify-end gap-2 mt-4">
+          <button
+            onclick="closeHRModal()"
+            class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded"
+          >
+            Cancel
+          </button>
+
+          <button
+            onclick="submitHRAction()"
+            class="bg-blue-900 text-white px-4 py-2 rounded hover:bg-blue-700"
+          >
+            Submit Decision
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let facultyId = null;
+      let currentApplication = null;
+
+      /* ================= RFID ================= */
+      async function scanRFID() {
+        const rfid = document.getElementById("rfidInput").value;
+
+        const res = await fetch("api/faculty.php?rfid=" + rfid);
+        const data = await res.json();
+
+        if (!data.success || !data.data.length) {
+          alert("RFID not found");
+          return;
+        }
+
+        facultyId = data.data[0].id;
+
+        document.getElementById("scanner-section").classList.add("hidden");
+        document.getElementById("section7a").classList.remove("hidden");
+
+        loadBalance();
+      }
+
+      async function loadApplication() {
+        console.log("👤 facultyId:", facultyId);
+        const res = await fetch(
+          "api/leave_get_latest.php?faculty_id=" + facultyId,
+        );
+        const data = await res.json();
+
+        console.log("📦 API response:", data);
+
+        const badge = document.getElementById("statusBadge");
+        const info = document.getElementById("applicationInfo");
+
+        if (!data.success || !data.data) {
+          badge.innerText = "Not Applied";
+          badge.className = "px-4 py-2 rounded-full bg-gray-300 text-gray-700";
+          info.classList.add("hidden");
+          return;
+        }
+
+        currentApplication = data.data;
+
+        // STATUS UI
+        if (data.data.status === "pending") {
+          badge.innerText = "Pending Approval";
+          badge.className = "px-4 py-2 rounded-full bg-yellow-400 text-white";
+        }
+
+        if (data.data.status === "approved") {
+          badge.innerText = "Approved";
+          badge.className = "px-4 py-2 rounded-full bg-green-600 text-white";
+        }
+
+        if (data.data.status === "disapproved") {
+          badge.innerText = "Disapproved";
+          badge.className = "px-4 py-2 rounded-full bg-red-500 text-white";
+        }
+
+        // SHOW DETAILS
+        info.classList.remove("hidden");
+        info.innerHTML = `
+    <strong>Type:</strong> ${data.data.leave_type} <br>
+    <strong>Days:</strong> ${data.data.days} <br>
+    <strong>Dates:</strong> ${data.data.start_date} → ${data.data.end_date}
+  `;
+      }
+
+      /* ================= LOAD BALANCE ================= */
+      async function loadBalance() {
+  const res = await fetch(
+    "api/leave_balance.php?faculty_id=" + facultyId
+  );
+  const data = await res.json();
+
+  const vacEarned = parseFloat(data[0].vacation_leave);
+  const vacUsed = parseFloat(data[0].used_vacation);
+
+  const sickEarned = parseFloat(data[0].sick_leave);
+  const sickUsed = parseFloat(data[0].used_sick);
+
+  // VACATION
+  document.getElementById("vac-earned").value = vacEarned;
+  document.getElementById("vac-used").value = vacUsed;
+  document.getElementById("vac-balance").value = vacEarned - vacUsed;
+
+  // SICK
+  document.getElementById("sick-earned").value = sickEarned;
+  document.getElementById("sick-used").value = sickUsed;
+  document.getElementById("sick-balance").value = sickEarned - sickUsed;
+
+  setTimeout(updatePayOptions, 100);
+}
+
+function getTotalBalance() {
+  const vacBalance = parseFloat(document.getElementById("vac-balance").value || 0);
+  const sickBalance = parseFloat(document.getElementById("sick-balance").value || 0);
+
+  return {
+    vacBalance,
+    sickBalance,
+    total: vacBalance + sickBalance
+  };
+}
+
+function updatePayOptions() {
+  const vacBalance = Number(document.getElementById("vac-balance")?.value || 0);
+  const sickBalance = Number(document.getElementById("sick-balance")?.value || 0);
+
+  const total = vacBalance + sickBalance;
+
+  const withPay = document.querySelector('input[name="pay"][value="1"]');
+  const withoutPay = document.querySelector('input[name="pay"][value="0"]');
+  const note = document.getElementById("pay-note");
+
+  if (!withPay || !withoutPay || !note) return;
+
+  console.log("📊 Balance Check:", { vacBalance, sickBalance, total });
+
+  if (total < 0) {
+    // FORCE RULE
+    withoutPay.disabled = true;
+    withoutPay.checked = false;
+
+    withPay.checked = true;
+    withPay.disabled = false;
+
+    note.classList.remove("hidden");
+    note.innerText =
+      "⚠ Negative balance detected. Without Pay is disabled. Employee is only eligible for WITH PAY.";
+  } else {
+    // NORMAL MODE
+    withoutPay.disabled = false;
+
+    note.classList.add("hidden");
+    note.innerText = "";
+  }
+}
+      /* ================= MODAL ANIMATION ================= */
+      function openModal() {
+        const backdrop = document.getElementById("modalBackdrop");
+        const modal = document.getElementById("modalContent");
+
+        backdrop.classList.remove("pointer-events-none");
+        backdrop.classList.remove("opacity-0");
+
+        setTimeout(() => {
+          modal.classList.remove("scale-95", "opacity-0");
+        }, 50);
+      }
+
+      function closeModal() {
+        const backdrop = document.getElementById("modalBackdrop");
+        const modal = document.getElementById("modalContent");
+
+        modal.classList.add("scale-95", "opacity-0");
+
+        setTimeout(() => {
+          backdrop.classList.add("opacity-0");
+          backdrop.classList.add("pointer-events-none");
+        }, 200);
+      }
+
+     function openHRModal() {
+  if (!currentApplication) {
+    alert("No application found");
+    return;
+  }
+
+  const backdrop = document.getElementById("hrModalBackdrop");
+  const modal = document.getElementById("hrModalContent");
+
+  backdrop.classList.remove("pointer-events-none", "opacity-0");
+
+  setTimeout(() => {
+    modal.classList.remove("scale-95", "opacity-0");
+
+    // ✅ WAIT a bit to ensure DOM values are ready
+    setTimeout(() => {
+      updatePayOptions();
+    }, 100);
+  }, 50);
+}
+
+      function closeHRModal() {
+        const backdrop = document.getElementById("hrModalBackdrop");
+        const modal = document.getElementById("hrModalContent");
+
+        modal.classList.add("scale-95", "opacity-0");
+
+        setTimeout(() => {
+          backdrop.classList.add("opacity-0", "pointer-events-none");
+        }, 200);
+      }
+
+      async function submitHRAction() {
+        if (!currentApplication) return;
+
+        const recommendation = document.querySelector(
+          'input[name="recommendation"]:checked',
+        )?.value;
+        const approvedDays = document.getElementById("approved-days").value;
+        const remarks = document.getElementById("hr-remarks").value;
+
+        if (!recommendation) {
+          alert("Select recommendation");
+          return;
+        }
+
+        const res = await fetch("api/leave_approve.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            application_id: currentApplication.id,
+            action: recommendation,
+            approved_days: approvedDays,
+            remarks: remarks,
+          }),
+        });
+
+        const result = await res.json();
+        alert(result.message);
+
+        if (result.success) {
+          closeHRModal();
+          loadBalance();
+          loadApplication();
+        }
+      }
+
+      /* ================= LEAVE TYPE HANDLER ================= */
+      function handleLeaveType() {
+        const type = document.getElementById("leave-type-modal").value;
+        const sickSection = document.getElementById("sick-section");
+
+        // Show sick-specific fields only if sick leave
+        if (type === "sick") {
+          sickSection.classList.remove("hidden");
+        } else {
+          sickSection.classList.add("hidden");
+
+          // Clear inputs when hidden (UX improvement)
+          document.getElementById("hospital-illness").value = "";
+          document.getElementById("outpatient-illness").value = "";
+          document.getElementById("other-reason").value = "";
+        }
+      }
+
+      /* ================= DETAILS HANDLER ================= */
+      function handleDetailsChange() {
+        const details = document.getElementById("details-of-leave").value;
+        const otherInput = document.getElementById("details-other");
+
+        // Show input field only if "others"
+        if (details === "others") {
+          otherInput.classList.remove("hidden");
+        } else {
+          otherInput.classList.add("hidden");
+          otherInput.value = "";
+        }
+      }
+
+      /* ================= SUBMIT ================= */
+      async function submitLeave() {
+        const data = {
+          faculty_id: facultyId,
+          leave_type: document.getElementById("leave-type-modal").value,
+          days: document.getElementById("leave-days").value,
+          start_date: document.getElementById("start-date").value,
+          end_date: document.getElementById("end-date").value,
+        };
+
+        const res = await fetch("api/leave_apply.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+
+        const result = await res.json();
+        alert(result.message);
+
+        if (result.success) {
+          closeModal();
+
+          // ✅ ADD THIS (CRITICAL FIX)
+          await loadBalance();
+          await loadApplication();
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        const today = new Date().toISOString().split("T")[0];
+        document.getElementById("asOfDate").value = today;
+      });
+    </script>
+  </body>
+</html>
